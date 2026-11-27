@@ -1,0 +1,12 @@
+.env
+.env.*
+*.tfvars
+*.tfvars.json
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+.terraform.lock.hcl
+crash.log
+terraform-provider-pipecatcloud
+terraform-provider-pipecatcloud.exe

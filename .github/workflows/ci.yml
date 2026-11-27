@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.x'
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+      - name: Check formatting
+        run: |
+          test -z "$(gofmt -l .)"
+          terraform fmt -check -recursive examples
+      - name: Verify dependencies and build
+        run: |
+          go mod verify
+          go vet ./...
+          go build ./...
+      - name: Run unit and Terraform integration tests
+        env:
+          PIPECATCLOUD_TERRAFORM_TEST: '1'
+        run: go test -race -v ./...
