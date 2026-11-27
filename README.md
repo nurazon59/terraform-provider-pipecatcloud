@@ -4,7 +4,22 @@ A community-maintained Terraform provider for Pipecat Cloud. Import existing age
 
 ## Install
 
-Requires Terraform 1.14 or later and Go 1.26 or later. The commands below use a POSIX shell on Linux or macOS. Install the tagged provider from GitHub into Terraform's local filesystem mirror:
+Terraform 1.14 or later discovers published versions of `nurazon59/pipecatcloud` through the Terraform Registry. Once the first signed release is listed, use this declaration and run `terraform init`.
+
+```hcl
+terraform {
+  required_providers {
+    pipecatcloud = {
+      source  = "nurazon59/pipecatcloud"
+      version = "~> 0.1"
+    }
+  }
+}
+```
+
+### Install from source
+
+To install a GitHub tag directly, use Go 1.26 or later and a POSIX shell on Linux or macOS. These commands place the built provider in Terraform's local filesystem mirror.
 
 ```sh
 version=0.1.0
@@ -29,8 +44,6 @@ provider_installation {
   }
 }
 ```
-
-The `nurazon59/pipecatcloud` address is installed through this mirror. The provider is currently distributed as source on GitHub.
 
 ## Import an existing agent and run a plan
 
@@ -68,11 +81,11 @@ To import a managed set, use `region/name` as its import ID, for example `us-wes
 
 ## API and CLI operations
 
-The installed binary includes an operation catalog. It prints API responses to standard output, which can include logs or session credentials.
+The installed binary includes an operation catalog. Set `provider_bin` to the executable installed by Terraform or built from source. It prints API responses to standard output, which can include logs or session credentials.
 
 ```sh
-"$provider_dir/terraform-provider-pipecatcloud_v$version" api list
-"$provider_dir/terraform-provider-pipecatcloud_v$version" api agent_get \
+"$provider_bin" api list
+"$provider_bin" api agent_get \
   --path agent=your-existing-agent
 ```
 
@@ -101,6 +114,8 @@ PIPECATCLOUD_TERRAFORM_TEST=1 go test -v ./...
 ```
 
 The Terraform integration test requires the CLI on `PATH`. It installs the provider in an isolated mirror and uses local HTTP fixtures for Pipecat Cloud and Google Secret Manager. It exercises import, plan, create, update and destroy without cloud credentials. CI runs the same integration test.
+
+See [Releasing](RELEASING.md) for signed builds and Terraform Registry registration.
 
 ## License
 

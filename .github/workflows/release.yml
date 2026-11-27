@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.x'
+      - name: Test provider
+        run: go test ./...
+      - name: Build and package provider
+        run: bash scripts/package-release.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/pipecat-release"
+      - name: Sign and verify release checksums
+        env:
+          RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          RELEASE_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME
+          GNUPGHOME="$(mktemp -d)"
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          fingerprint="$(gpg --batch --with-colons --show-keys keys/registry-signing-key.asc | awk -F: '$1 == "fpr" { print $10; exit }')"
+          test -n "$fingerprint"
+          printf '%s\n' "$RELEASE_GPG_PRIVATE_KEY" | gpg --batch --import
+          cd "$RUNNER_TEMP/pipecat-release"
+          sums="terraform-provider-pipecatcloud_${GITHUB_REF_NAME#v}_SHA256SUMS"
+          printf '%s\n' "$RELEASE_GPG_PASSPHRASE" |
+            gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$fingerprint" --digest-algo SHA256 --detach-sign "$sums"
+          gpg --batch --verify "$sums.sig" "$sums"
+          shasum -a 256 -c "$sums"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/pipecat-release/"* --verify-tag --generate-notes
